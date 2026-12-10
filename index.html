@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WRC creator scout</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11162a);--ink:light-dark(#141a2e,#eef0f6);--navy:#202A44;--sub:light-dark(#5B6275,#a6acbd);--line:light-dark(#dfe2ea,#2c3552);--soft:light-dark(#f3f4f8,#1a2139);--or:#FC4C02;--orT:light-dark(#c33a00,#ff7a3d);--fill:light-dark(#202A44,#8ea0d8)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Carlito,Calibri,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--sub)}
+.btn.go{background:var(--or);border-color:var(--or);color:#fff}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.muted{color:var(--sub);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--navy);color:#fff}
+.hd{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.hd h1{font-size:clamp(32px,4.4vw,48px)}
+.hd p{margin:6px 0 0;color:#c9cede;max-width:56ch}
+.counts{display:flex;gap:28px;flex-wrap:wrap}
+.counts b{display:block;font:700 clamp(32px,4vw,44px)/1 "Barlow Semi Condensed",sans-serif}
+.counts b.t3{color:var(--or)}
+.counts span{font-size:14px;color:#c9cede}
+.hbar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:12px;font-size:14px;color:#c9cede}
+.hbar button{background:transparent;color:#fff;border:1px solid #5a6587;min-height:36px;padding:0 12px;border-radius:6px;cursor:pointer}
+
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h2{font-size:26px;margin-bottom:14px}
+.f{display:grid;gap:5px;margin-bottom:14px}
+.f label{font-weight:700;font-size:15px}
+.f small{color:var(--sub);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.pick{display:flex;gap:4px;flex-wrap:wrap}
+.pick button{width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.pick button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pick button.q{width:auto;padding:0 10px;font-weight:400;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:15px;margin:12px 0;display:none}
+.msg.show{display:block}
+.msg.err{border-left:4px solid #c8102e}
+fieldset{border:0;padding:0;margin:0 0 6px}
+legend{font:700 19px "Barlow Semi Condensed",sans-serif;margin-bottom:10px;padding:0}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(1turn)}}
+
+.sheet{position:sticky;top:16px}
+@media(max-width:860px){.sheet{position:static}}
+.big{display:flex;align-items:end;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+.big b{font:700 clamp(56px,8vw,80px)/.9 "Barlow Semi Condensed",sans-serif;color:var(--orT)}
+.big span{color:var(--sub)}
+.plate{display:inline-flex;flex-direction:column;border:3px solid var(--navy);border-radius:8px;overflow:hidden;min-width:150px}
+.plate i{font-style:normal;background:var(--navy);color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif;padding:2px 10px}
+.plate strong{font:700 28px/1.1 "Barlow Semi Condensed",sans-serif;padding:4px 10px;background:#fff;color:#202A44}
+.plate.t3{border-color:var(--or)}.plate.t3 i{background:var(--or)}
+.plate.t0{border-color:#5B6275}.plate.t0 i{background:#5B6275}
+.bars{display:grid;gap:9px;margin:6px 0 16px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{height:12px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fl{height:100%;background:var(--fill);transition:width .35s}
+.bar.unk .tr{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 10px)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.offer{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.offer b{display:block}
+.pt{width:100%;font-size:14px;margin:4px 0 14px}
+.pt td,.pt th{padding:4px 6px}
+
+.rh{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.rh h2{font-size:clamp(28px,3vw,36px)}
+.flt{display:flex;gap:10px;flex-wrap:wrap}
+.flt input,.flt select{width:auto;min-height:44px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--sub);font-weight:700;border-bottom:2px solid var(--navy);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tb tr{cursor:pointer}
+#tb tr:hover{background:var(--soft)}
+.tp{display:inline-block;font:700 14px "Barlow Semi Condensed",sans-serif;padding:2px 8px;border-radius:4px;background:var(--navy);color:#fff;white-space:nowrap}
+.tp.t3{background:var(--or)}.tp.t0{background:#5B6275}
+.del{min-height:36px;padding:0 10px;font-weight:400;font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--sub);text-align:left}}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font:700 20px "Barlow Semi Condensed",sans-serif;min-height:44px;display:flex;align-items:center}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:4px 20px;margin-top:10px}
+
+dialog{border:0;border-radius:12px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,14,30,.6)}
+dialog form{padding:22px}
+dialog h2{font-size:28px;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <div class="hd">
+    <div>
+      <h1>Creator scout</h1>
+      <p>Paste a creator's profile links and press Look up. The numbers come from Apify, the score follows the working-draft weights, and the tier is a recommendation, not a funding decision.</p>
+    </div>
+    <div class="counts" id="counts"></div>
+  </div>
+  <div class="hbar"><span id="status">Starting…</span><button type="button" id="openSet">Connections</button></div>
+</div></header>
+
+<section class="band"><div class="wrap main">
+  <form class="panel" id="form" autocomplete="off">
+    <h2 id="formTitle">Assess a creator</h2>
+
+    <div class="f"><label for="links">Profile links</label>
+      <textarea id="links" rows="3" placeholder="One per line, e.g.&#10;instagram.com/handle&#10;tiktok.com/@handle&#10;youtube.com/@handle"></textarea>
+      <div class="chips" id="plats"></div>
+      <small>Instagram, TikTok, YouTube and Facebook pages. A bare @handle counts as <select id="bare" style="width:auto;padding:2px 6px;font-size:14px"><option>Instagram</option><option>TikTok</option><option>YouTube</option></select></small>
+    </div>
+    <div class="row"><button type="button" class="btn go" id="look">Look up</button><span class="muted" id="cost"></span></div>
+    <div class="msg" id="lookMsg"></div>
+
+    <div class="f" style="margin-top:16px"><label for="name">Name</label><input id="name"></div>
+
+    <fieldset><legend>Numbers</legend>
+      <div class="two">
+        <div class="f"><label for="followers">Followers, all platforms</label><input id="followers" inputmode="decimal"></div>
+        <div class="f"><label for="views">Median views, last 12</label><input id="views" inputmode="decimal"></div>
+        <div class="f"><label for="er">Engagement rate %</label><input id="er" inputmode="decimal"></div>
+        <div class="f"><label for="growth">Follower growth %, 90 days</label><input id="growth" inputmode="decimal"></div>
+      </div>
+      <div class="f"><label for="erBasis">Engagement measured against</label><select id="erBasis"><option value="f">Followers (Instagram, Facebook)</option><option value="v">Views (TikTok, YouTube)</option></select></div>
+      <div class="f"><label for="source">Source and date</label><input id="source"></div>
+    </fieldset>
+
+    <fieldset><legend>Judgement, 1 to 5</legend><div id="picks"></div></fieldset>
+
+    <fieldset><legend>Pipeline</legend>
+      <div class="two">
+        <div class="f"><label for="stage">Stage</label><select id="stage"></select></div>
+        <div class="f"><label for="owner">Contact owner</label><input id="owner"></div>
+        <div class="f"><label for="by">Suggested by</label><input id="by"></div>
+        <div class="f"><label for="events">Events of interest</label><input id="events" placeholder="e.g. Finland, Japan"></div>
+      </div>
+      <div class="f"><label for="notes">Notes</label><textarea id="notes" rows="3" placeholder="What caught your eye, what they film, anything to mention in the DM"></textarea></div>
+    </fieldset>
+
+    <div class="row">
+      <button type="submit" class="btn navy" id="save">Save to roster</button>
+      <button type="button" class="btn" id="dm">Draft a DM</button>
+      <button type="button" class="btn" id="clear">Clear</button>
+    </div>
+    <div class="msg" id="dmOut"></div>
+  </form>
+
+  <aside class="panel sheet" aria-live="polite">
+    <h2>Score sheet</h2>
+    <div class="big"><div><b id="sc">–</b><span> / 5</span></div><div id="plate"></div></div>
+    <div class="muted" id="conf"></div>
+    <div class="bars" id="bars"></div>
+    <div id="perPlat"></div>
+    <div class="offer" id="offer"></div>
+  </aside>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="rh">
+    <h2>Roster</h2>
+    <div class="flt">
+      <input id="q" type="search" placeholder="Search name, owner, notes" aria-label="Search roster">
+      <select id="ft" aria-label="Filter by tier"><option value="">All tiers</option><option value="3">Tier 3</option><option value="2">Tier 2</option><option value="1">Tier 1</option><option value="0">Not now</option></select>
+      <select id="fs" aria-label="Filter by stage"><option value="">All stages</option></select>
+      <button type="button" class="btn" id="refresh">Refresh</button>
+    </div>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Creator</th><th>Platforms</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Eng.</th><th class="n">Score</th><th>Tier</th><th>Stage</th><th>Owner</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="muted">* Provisional: too little of the score sheet is filled in to rely on the tier.</p>
+
+  <details><summary>Scoring rules and DM template</summary>
+    <p class="muted">Each number turns into a 1–5 score by four thresholds: at or above the first gives 2, the second 3, and so on. Blank criteria are left out and the rest re-weighted. Changes are saved to the sheet and apply to everyone.</p>
+    <div class="cfg" id="cfg"></div>
+    <div class="f"><label for="tpl">DM template</label><textarea id="tpl" rows="6"></textarea><small>Use {first}, {name}, {notes}, {events}, {pack} and {owner}; they are filled in from the form.</small></div>
+    <div class="row"><button class="btn navy" id="cfgSave" type="button">Save rules</button><button class="btn" id="cfgReset" type="button">Back to defaults</button><span class="muted" id="cfgMsg"></span></div>
+  </details>
+</div></section>
+
+<dialog id="setD"><form method="dialog" id="setF">
+  <h2>Connections</h2>
+  <p class="muted">Saved in this browser only, never in the site's code. Ask Tommi for the values.</p>
+  <div class="f"><label for="kApify">Apify API token</label><input id="kApify" type="password" autocomplete="off"><small>Apify Console → Settings → API &amp; Integrations.</small></div>
+  <div class="f"><label for="kUrl">Roster script URL</label><input id="kUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+  <div class="f"><label for="kPass">Team passcode</label><input id="kPass" type="password" autocomplete="off"></div>
+  <div class="f"><label for="kMe">Your name</label><input id="kMe" placeholder="Fills in 'Suggested by'"></div>
+  <div class="row"><button class="btn navy" value="save" id="setSave">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+
+<script>
+{
+/* ---------- settings you might tweak ---------- */
+const ACTORS={
+  igProfile:'apify~instagram-profile-scraper',
+  igReels:'apify~instagram-reel-scraper',
+  tiktok:'clockworks~tiktok-scraper',
+  youtube:'streamers~youtube-scraper',
+  facebook:'apify~facebook-pages-scraper'
+};
+const N_POSTS=12;
+const W={quality:25,audience:20,views:20,engagement:15,brand:10,growth:5,followers:5};
+const LB={quality:'Content quality',audience:'Audience fit',views:'Median views',engagement:'Engagement',brand:'Brand fit',growth:'Growth',followers:'Followers'};
+const HINT={quality:'Storytelling, filming, consistency',audience:'Motorsport, car, travel or adventure fans in WRC markets',brand:'Tone and safety fit for an FIA championship'};
+const TIERS={3:['Tier 3','Strategic','Paid partnership with agreed deliverables and approval.'],2:['Tier 2','Supported','Potential travel, accommodation and expenses. A fee only by exception.'],1:['Tier 1','Invited','Access and potential hospitality. No fee as standard.'],0:['Not now','Below the bar','Keep an eye on them, or invite as a general guest if there is a reason.']};
+const STAGES=['Suggested','Social assessing','Owner assigned','DM sent','Requirements','Approval','Activation','Review','Not now'];
+const DEF_TPL="Hi {first}, I'm {owner} from the WRC social team. We've really enjoyed {notes}.\n\nWe're looking for a small group of creators to join us at a World Rally Championship round in 2027 and thought you'd be a great fit. There's a short pack on what that could look like here: {pack}\n\nWhich events would interest you, and how do you usually approach collaborations?\n\nThanks, {owner}";
+const DEF={bands:{followers:[10000,50000,250000,1000000],views:[5000,25000,100000,500000],ef:[1,2,4,7],ev:[2,4,7,10],growth:[0,5,15,30]},cut:{t3:4.2,t2:3.4,t1:2.4,minConf:60},pack:'',tpl:DEF_TPL};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let cfg=clone(DEF);
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;let s=String(v).trim().toLowerCase().replace(/,/g,'').replace(/%/,'');let m=1;if(/k$/.test(s)){m=1e3;s=s.slice(0,-1)}else if(/m$/.test(s)){m=1e6;s=s.slice(0,-1)}const n=parseFloat(s);return isFinite(n)?n*m:null};
+const fmt=n=>n==null||n===''?'–':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+'k':String(Math.round(n));
+const r1=n=>n==null?null:Math.round(n*10)/10;
+const median=a=>{a=a.filter(x=>typeof x==='number'&&x>=0).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const mean=a=>{a=a.filter(x=>typeof x==='number'&&isFinite(x));return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
+const today=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const band=(v,t)=>v==null?null:1+t.filter(x=>v>=x).length;
+const LS='wrc-scout-';
+const ls={get:k=>{try{return localStorage.getItem(LS+k)||''}catch(_){return''}},set:(k,v)=>{try{localStorage.setItem(LS+k,v)}catch(_){}}};
+
+/* ---------- link parsing ---------- */
+function parseLinks(text,bare){
+  const out=[];const seen=new Set();
+  for(let line of String(text||'').split(/[\n,\s]+/)){
+    line=line.trim();if(!line)continue;let m,p=null;
+    const u=line.replace(/^https?:\/\//,'').replace(/^www\.|^m\./,'');
+    if(m=u.match(/^instagram\.com\/([A-Za-z0-9._]+)/i))p={pl:'Instagram',h:m[1]};
+    else if(m=u.match(/^tiktok\.com\/@([A-Za-z0-9._]+)/i))p={pl:'TikTok',h:m[1]};
+    else if(m=u.match(/^youtube\.com\/(@[\w.-]+|channel\/[\w-]+|c\/[\w.-]+|user\/[\w.-]+)/i))p={pl:'YouTube',h:m[1],url:'https://www.youtube.com/'+m[1]};
+    else if(m=u.match(/^(facebook|fb)\.com\/([A-Za-z0-9.\-]+)/i))p={pl:'Facebook',h:m[2],url:'https://www.facebook.com/'+m[2]};
+    else if(line.startsWith('@')&&(m=line.match(/^@([A-Za-z0-9._]{2,30})$/))){const h=m[1];p=bare==='YouTube'?{pl:'YouTube',h:'@'+h,url:'https://www.youtube.com/@'+h}:{pl:bare,h}}
+    if(p){const k=p.pl+':'+p.h.toLowerCase();if(!seen.has(k)&&!['p','reel','explore','stories'].includes(p.h.toLowerCase())){seen.add(k);out.push(p)}}
+  }
+  return out;
+}
+
+/* ---------- Apify ---------- */
+async function apify(actor,input){
+  const key=ls.get('apify');if(!key)throw new Error('No Apify token yet. Open Connections and paste it in.');
+  const r=await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=240&clean=true`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(input)});
+  if(r.status===401)throw new Error('Apify rejected the token. Check it under Connections.');
+  if(r.status===402)throw new Error('The Apify free credit for this month has run out.');
+  if(!r.ok){let t='';try{t=(await r.json()).error?.message||''}catch(_){}throw new Error(`Apify error ${r.status}${t?': '+t:''}`)}
+  const d=await r.json();return Array.isArray(d)?d:[];
+}
+const LOOK={
+  async Instagram(p){
+    const [prof,reels]=await Promise.all([apify(ACTORS.igProfile,{usernames:[p.h]}),apify(ACTORS.igReels,{username:[p.h],resultsLimit:N_POSTS,skipPinnedPosts:true}).catch(()=>[])]);
+    const a=prof[0];if(!a||a.followersCount==null)throw new Error('Instagram profile not found or private');
+    const f=a.followersCount;
+    const posts=(a.latestPosts||[]).filter(x=>!x.isPinned).slice(0,N_POSTS);
+    const er=f?mean(posts.filter(x=>x.likesCount>=0).map(x=>(x.likesCount+(x.commentsCount||0))/f*100)):null;
+    const rv=reels.filter(x=>!x.isPinned).slice(0,N_POSTS).map(x=>x.videoPlayCount??x.videoViewCount);
+    return{pl:'Instagram',h:p.h,name:a.fullName||a.username,followers:f,views:median(rv),nViews:rv.filter(x=>x!=null).length,er:r1(er),basis:'f',nPosts:posts.length};
+  },
+  async TikTok(p){
+    const it=await apify(ACTORS.tiktok,{profiles:[p.h],resultsPerPage:N_POSTS+3,profileScrapeSections:['videos'],profileSorting:'latest',excludePinnedPosts:true,shouldDownloadVideos:false,shouldDownloadCovers:false,shouldDownloadSubtitles:false,shouldDownloadSlideshowImages:false});
+    const v=it.filter(x=>!x.isPinned&&!x.isAd&&x.playCount!=null).slice(0,N_POSTS);
+    const f=it.find(x=>x.authorMeta?.fans!=null)?.authorMeta;
+    if(!f&&!v.length)throw new Error('TikTok profile not found or private');
+    const er=mean(v.filter(x=>x.playCount>0).map(x=>((x.diggCount||0)+(x.commentCount||0)+(x.shareCount||0))/x.playCount*100));
+    return{pl:'TikTok',h:p.h,name:f?.nickName||f?.name||p.h,followers:f?.fans??null,views:median(v.map(x=>x.playCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length};
+  },
+  async YouTube(p){
+    const it=await apify(ACTORS.youtube,{startUrls:[{url:p.url}],maxResults:N_POSTS,maxResultsShorts:0,maxResultStreams:0,sortVideosBy:'NEWEST'});
+    if(!it.length)throw new Error('YouTube channel not found');
+    const v=it.slice(0,N_POSTS);
+    const er=mean(v.filter(x=>x.viewCount>0).map(x=>((x.likes||0)+(x.commentsCount||0))/x.viewCount*100));
+    return{pl:'YouTube',h:p.h,name:it[0].channelName||p.h,followers:it.find(x=>x.numberOfSubscribers!=null)?.numberOfSubscribers??null,views:median(v.map(x=>x.viewCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length};
+  },
+  async Facebook(p){
+    const it=await apify(ACTORS.facebook,{startUrls:[{url:p.url}]});
+    const a=it[0];if(!a)throw new Error('Facebook page not found');
+    return{pl:'Facebook',h:p.h,name:a.title||a.name||p.h,followers:a.followers??a.followersCount??a.likes??null,views:null,nViews:0,er:null,basis:'f',nPosts:0};
+  }
+};
+function combine(res){
+  const ok=res.filter(x=>x&&!x.err);if(!ok.length)return null;
+  const followers=ok.reduce((s,x)=>s+(x.followers||0),0)||null;
+  const withV=ok.filter(x=>x.views!=null).sort((a,b)=>(b.followers||0)-(a.followers||0));
+  const main=withV[0]||ok.slice().sort((a,b)=>(b.followers||0)-(a.followers||0))[0];
+  return{followers,views:main.views,er:main.er,basis:main.basis,main:main.pl,name:main.name};
+}
+
+/* ---------- scoring ---------- */
+function crit(c){const eb=c.erBasis==='v'?cfg.bands.ev:cfg.bands.ef;return{quality:c.quality||null,audience:c.audience||null,views:band(c.views,cfg.bands.views),engagement:band(c.er,eb),brand:c.brand||null,growth:band(c.growth,cfg.bands.growth),followers:band(c.followers,cfg.bands.followers)}}
+function score(c){const p=crit(c);let s=0,w=0;for(const k in W)if(p[k]){s+=p[k]*W[k];w+=W[k]}const sc=w?s/w:null;let t=null;if(sc!=null)t=sc>=cfg.cut.t3?3:sc>=cfg.cut.t2?2:sc>=cfg.cut.t1?1:0;return{p,sc,conf:w,t,prov:w<cfg.cut.minConf}}
+
+/* ---------- form ---------- */
+let editing=null,q={quality:null,audience:null,brand:null},lookup=null;
+$('#stage').innerHTML=STAGES.map(s=>`<option>${s}</option>`).join('');
+$('#fs').innerHTML+=STAGES.map(s=>`<option>${s}</option>`).join('');
+$('#bare').value=ls.get('bare')||'Instagram';
+$('#bare').addEventListener('change',e=>{ls.set('bare',e.target.value);live()});
+function drawPicks(){$('#picks').innerHTML=['quality','audience','brand'].map(k=>`<div class="f"><label>${LB[k]} <span class="muted">· ${HINT[k]}</span></label><div class="pick" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${q[k]===n?'on':''}" aria-pressed="${q[k]===n}">${n}</button>`).join('')}<button type="button" class="q ${q[k]==null?'on':''}" data-n="">Unknown</button></div></div>`).join('')}
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;q[b.parentNode.dataset.k]=b.dataset.n?+b.dataset.n:null;drawPicks();live()});
+function readForm(){return{name:$('#name').value.trim(),links:$('#links').value.trim(),notes:$('#notes').value.trim(),followers:num($('#followers').value),views:num($('#views').value),er:num($('#er').value),growth:num($('#growth').value),erBasis:$('#erBasis').value,source:$('#source').value.trim(),quality:q.quality,audience:q.audience,brand:q.brand,stage:$('#stage').value,owner:$('#owner').value.trim(),by:$('#by').value.trim(),events:$('#events').value.trim()}}
+function fillForm(c){$('#name').value=c.name||'';$('#links').value=c.links||'';$('#notes').value=c.notes||'';$('#followers').value=c.followers!=null&&c.followers!==''?fmt(+c.followers):'';$('#views').value=c.views!=null&&c.views!==''?fmt(+c.views):'';$('#er').value=c.er??'';$('#growth').value=c.growth??'';$('#erBasis').value=c.erBasis||'f';$('#source').value=c.source||'';q={quality:+c.quality||null,audience:+c.audience||null,brand:+c.brand||null};$('#stage').value=c.stage||'Suggested';$('#owner').value=c.owner||'';$('#by').value=c.by||ls.get('me');$('#events').value=c.events||'';lookup=c.lookup?(typeof c.lookup==='string'?safeJ(c.lookup):c.lookup):null;drawPicks();live()}
+const safeJ=s=>{try{return JSON.parse(s)}catch(_){return null}};
+function plateHTML(r){if(r.t==null)return`<div class="plate t0"><i>Recommended</i><strong>Not scored</strong></div>`;const T=TIERS[r.t];return`<div class="plate t${r.t}"><i>${r.prov?'Provisional':'Recommended'}</i><strong>${T[0]}${r.t?' · '+T[1]:''}</strong></div>`}
+function live(){
+  const c=readForm(),r=score(c),ps=parseLinks(c.links,$('#bare').value);
+  $('#plats').innerHTML=ps.map(p=>`<span class="chip">${esc(p.pl)} · ${esc(p.h)}</span>`).join('');
+  $('#cost').textContent=ps.length?`About ${ps.length*4}p of Apify credit`:'';
+  $('#sc').textContent=r.sc==null?'–':r.sc.toFixed(1);$('#plate').innerHTML=plateHTML(r);
+  $('#conf').textContent=r.sc==null?'Look up a creator or fill in the numbers to see a score.':`Based on ${r.conf}% of the sheet's weight.${r.prov?' Add your judgement scores before deciding.':''}`;
+  $('#bars').innerHTML=Object.keys(W).map(k=>{const v=r.p[k];return`<div class="bar ${v?'':'unk'}"><span>${LB[k]} <span class="muted">${W[k]}%</span></span><div class="tr"><div class="fl" style="width:${v?v*20:0}%"></div></div><em>${v?v+'/5':'?'}</em></div>`}).join('');
+  const L=lookup?.platforms||[];
+  $('#perPlat').innerHTML=L.length?`<table class="pt"><thead><tr><th>Platform</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Eng.</th></tr></thead><tbody>${L.map(x=>x.err?`<tr><td>${esc(x.pl)}</td><td colspan="3" class="muted">${esc(x.err)}</td></tr>`:`<tr><td>${esc(x.pl)}${x.pl===lookup.main?' ★':''}</td><td class="n">${fmt(x.followers)}</td><td class="n">${fmt(x.views)}</td><td class="n">${x.er!=null?esc(x.er)+'%':'–'}</td></tr>`).join('')}</tbody></table>`:'';
+  const T=TIERS[r.t??0];$('#offer').innerHTML=r.t==null?'<span class="muted">The offer for the recommended tier shows here.</span>':`<b>${T[0]}${r.t?' · '+T[1]:''}</b>${T[2]}`;
+}
+$('#form').addEventListener('input',live);
+
+/* ---------- look up ---------- */
+let busy=false;
+function say(el,h,err){el.innerHTML=h;el.classList.add('show');el.classList.toggle('err',!!err)}
+$('#look').addEventListener('click',async()=>{
+  if(busy)return;const el=$('#lookMsg');const ps=parseLinks($('#links').value,$('#bare').value);
+  if(!ls.get('apify')){say(el,'Add the Apify token under Connections first.',1);openSet();return}
+  if(!ps.length){say(el,'Paste at least one profile link.',1);return}
+  busy=true;$('#look').disabled=true;say(el,`<span class="spin"></span>Looking up ${ps.length} profile${ps.length>1?'s':''}. This usually takes 20 to 60 seconds…`);
+  const res=await Promise.all(ps.map(p=>LOOK[p.pl](p).catch(e=>({pl:p.pl,h:p.h,err:e.message||'Lookup failed'}))));
+  const comb=combine(res);busy=false;$('#look').disabled=false;
+  if(!comb){say(el,'Nothing came back. '+esc(res.map(x=>x.pl+': '+x.err).join(' · ')),1);return}
+  const prevF=lookup?.followers,prevT=lookup?.at,now=Date.now();
+  const hist=(lookup?.hist||[]).concat([{t:now,f:comb.followers}]).slice(-8);
+  lookup={platforms:res,main:comb.main,followers:comb.followers,at:now,hist};
+  if(!$('#name').value)$('#name').value=comb.name||'';
+  $('#followers').value=fmt(comb.followers);$('#views').value=comb.views!=null?fmt(comb.views):'';$('#er').value=comb.er??'';$('#erBasis').value=comb.basis;
+  let gNote='';
+  const old=hist.find(h=>now-h.t>=14*864e5);
+  if(old&&old.f){const days=(now-old.t)/864e5;$('#growth').value=r1((comb.followers-old.f)/old.f*100*90/days);gNote=` Growth worked out from ${Math.round(days)} days of saved lookups.`}
+  $('#source').value='Apify lookup, '+today();
+  const fails=res.filter(x=>x.err);
+  say(el,`Done. Views and engagement come from ${esc(comb.main)}, their biggest platform with video.${gNote}${fails.length?' Couldn\'t read: '+esc(fails.map(x=>x.pl+' ('+x.err+')').join(', '))+'.':''} Now add your judgement scores below.`,fails.length===res.length);
+  live();
+});
+
+/* ---------- roster storage (Google Sheet via Apps Script) ---------- */
+let items=[];
+const st=t=>$('#status').textContent=t;
+async function api(action,data){
+  const url=ls.get('url');if(!url)throw new Error('nourl');
+  const r=await fetch(url,{method:'POST',body:JSON.stringify({action,key:ls.get('pass'),data})});
+  const j=await r.json();if(j.error)throw new Error(j.error);return j;
+}
+async function loadAll(){
+  if(!ls.get('url')){items=[];render();st('Roster not connected yet. Open Connections to add the sheet link.');return}
+  st('Loading roster…');
+  try{const j=await api('list');items=j.rows||[];if(j.config){const c=safeJ(j.config);if(c)cfg={bands:{...DEF.bands,...c.bands},cut:{...DEF.cut,...c.cut},pack:c.pack||'',tpl:c.tpl||DEF_TPL}}drawCfg();live();render();st(`Shared roster · ${items.length} creator${items.length===1?'':'s'} · saved to the Google Sheet`)}
+  catch(e){st(e.message==='nourl'?'Roster not connected.':'Couldn\'t load the roster: '+e.message)}
+}
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();const c=readForm();if(!c.name){$('#name').focus();return}
+  const r=score(c),now=Date.now(),old=items.find(x=>x.id===editing);
+  const row={...c,id:editing||('c'+now.toString(36)),score:r.sc==null?'':r1(r.sc),tier:r.t==null?'':(r.t?'Tier '+r.t:'Not now')+(r.prov?' (provisional)':''),platforms:parseLinks(c.links,$('#bare').value).map(p=>p.pl).join(', '),created:old?.created||new Date(now).toISOString(),updated:new Date(now).toISOString(),lookup:lookup?JSON.stringify(lookup):''};
+  $('#save').disabled=true;
+  try{await api('save',row);const i=items.findIndex(x=>x.id===row.id);i<0?items.push(row):items[i]=row;render();st(`Saved ${c.name} to the sheet.`);clearForm()}
+  catch(err){st(err.message==='nourl'?'Connect the roster sheet first (Connections).':'Couldn\'t save: '+err.message)}
+  $('#save').disabled=false;
+});
+function clearForm(){editing=null;lookup=null;fillForm({});$('#lookMsg').classList.remove('show');$('#dmOut').classList.remove('show');$('#formTitle').textContent='Assess a creator';$('#save').textContent='Save to roster'}
+$('#clear').addEventListener('click',clearForm);
+$('#refresh').addEventListener('click',loadAll);
+
+let armed=null;
+function render(){
+  const qs=$('#q').value.toLowerCase(),ft=$('#ft').value,fs=$('#fs').value;
+  const list=items.map(c=>({c,r:score({...c,followers:num(c.followers),views:num(c.views),er:num(c.er),growth:num(c.growth)})}));
+  const rows=list.filter(({c,r})=>(!qs||[c.name,c.owner,c.notes,c.links,c.by].join(' ').toLowerCase().includes(qs))&&(ft===''||String(r.t??0)===ft)&&(!fs||c.stage===fs)).sort((a,b)=>(b.r.sc??-1)-(a.r.sc??-1));
+  $('#tb').innerHTML=rows.length?rows.map(({c,r})=>{const t=r.t??0;return`<tr data-id="${esc(c.id)}" tabindex="0"><td data-l="Creator"><b>${esc(c.name)}</b></td><td data-l="Platforms">${esc(c.platforms||'–')}</td><td class="n" data-l="Followers">${fmt(num(c.followers))}</td><td class="n" data-l="Median views">${fmt(num(c.views))}</td><td class="n" data-l="Eng.">${c.er!==''&&c.er!=null?esc(c.er)+'%':'–'}</td><td class="n" data-l="Score">${r.sc==null?'–':r.sc.toFixed(1)}${r.prov&&r.sc!=null?'*':''}</td><td data-l="Tier"><span class="tp t${t}">${r.sc==null?'Not scored':TIERS[t][0]}</span></td><td data-l="Stage">${esc(c.stage||'')}</td><td data-l="Owner">${esc(c.owner||'–')}</td><td><button class="btn del" data-del="${esc(c.id)}" type="button">${armed===c.id?'Sure?':'Delete'}</button></td></tr>`}).join(''):`<tr><td colspan="10" class="muted">${items.length?'Nobody matches those filters.':'No creators yet. Paste some links above and press Look up.'}</td></tr>`;
+  const cnt={3:0,2:0,1:0};for(const {r} of list)if(r.t)cnt[r.t]++;
+  $('#counts').innerHTML=[3,2,1].map(t=>`<div><b class="${t===3?'t3':''}">${cnt[t]}</b><span>Tier ${t}</span></div>`).join('');
+}
+$('#tb').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){e.stopPropagation();const id=d.dataset.del;if(armed===id){armed=null;try{await api('delete',{id});items=items.filter(x=>x.id!==id);st('Deleted.')}catch(err){st('Couldn\'t delete: '+err.message)}}else armed=id;render();return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const c=items.find(x=>x.id===tr.dataset.id);if(!c)return;
+  clearForm();editing=c.id;fillForm(c);$('#formTitle').textContent='Editing '+c.name;$('#save').textContent='Save changes';$('#form').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr'))e.target.click()});
+['#q','#ft','#fs'].forEach(s=>$(s).addEventListener('input',render));
+
+/* ---------- DM ---------- */
+$('#dm').addEventListener('click',()=>{
+  const c=readForm(),el=$('#dmOut');
+  const f={first:(c.name||'there').split(/\s+/)[0],name:c.name||'',notes:c.notes||'your recent videos',events:c.events||'',pack:cfg.pack||'(add the pack link under Scoring rules)',owner:c.owner||'the WRC social team'};
+  const txt=(cfg.tpl||DEF_TPL).replace(/\{(\w+)\}/g,(m,k)=>k in f?f[k]:m);
+  el.innerHTML='';const p=document.createElement('p');p.style.cssText='margin:0 0 10px;white-space:pre-wrap';p.textContent=txt;
+  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Copy';
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(_){b.textContent='Select and copy the text'}};
+  el.append(p,b);el.classList.add('show');el.classList.remove('err');
+});
+
+/* ---------- rules ---------- */
+const CF=[['bands.followers','Followers thresholds'],['bands.views','Median views thresholds'],['bands.ef','Engagement % by followers'],['bands.ev','Engagement % by views'],['bands.growth','Growth % thresholds'],['cut.t3','Tier 3 from score'],['cut.t2','Tier 2 from score'],['cut.t1','Tier 1 from score'],['cut.minConf','Provisional below % filled'],['pack','Creator pack link']];
+const getP=p=>p.split('.').reduce((o,k)=>o[k],cfg);
+function drawCfg(){$('#cfg').innerHTML=CF.map(([p,l],i)=>{const v=getP(p);return`<div class="f"><label for="cf${i}">${l}</label><input id="cf${i}" value="${esc(Array.isArray(v)?v.map(x=>x>=1e3?fmt(x):x).join(', '):v)}"></div>`}).join('');$('#tpl').value=cfg.tpl||DEF_TPL}
+function readCfg(){const n=clone(cfg);CF.forEach(([p],i)=>{const raw=$('#cf'+i).value;const ks=p.split('.');let o=n;for(const k of ks.slice(0,-1))o=o[k];const k=ks[ks.length-1];if(p==='pack')o[k]=raw.trim();else if(Array.isArray(o[k])){const a=raw.split(',').map(num).filter(x=>x!=null).sort((x,y)=>x-y);if(a.length===4)o[k]=a}else{const x=num(raw);if(x!=null)o[k]=x}});n.tpl=$('#tpl').value||DEF_TPL;return n}
+$('#cfgSave').addEventListener('click',async()=>{cfg=readCfg();drawCfg();live();render();try{await api('config',{config:JSON.stringify(cfg)});$('#cfgMsg').textContent='Saved for everyone.'}catch(e){$('#cfgMsg').textContent=e.message==='nourl'?'Applied in this browser only: connect the sheet to share it.':'Couldn\'t save: '+e.message}});
+$('#cfgReset').addEventListener('click',()=>{cfg=clone(DEF);drawCfg();live();render();$('#cfgMsg').textContent='Defaults loaded. Save to apply for everyone.'});
+
+/* ---------- connections ---------- */
+const dlg=$('#setD');
+function openSet(){$('#kApify').value=ls.get('apify');$('#kUrl').value=ls.get('url');$('#kPass').value=ls.get('pass');$('#kMe').value=ls.get('me');if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
+$('#openSet').addEventListener('click',openSet);
+$('#setF').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value==='save'){ls.set('apify',$('#kApify').value.trim());ls.set('url',$('#kUrl').value.trim());ls.set('pass',$('#kPass').value.trim());ls.set('me',$('#kMe').value.trim());if(!$('#by').value)$('#by').value=ls.get('me');loadAll()}});
+
+/* ---------- boot ---------- */
+drawPicks();drawCfg();fillForm({});render();
+if(!ls.get('apify')||!ls.get('url'))openSet();
+loadAll();
+}
+</script>
+</body>
+</html>

@@ -162,6 +162,7 @@ dialog h2{font-size:28px;margin-bottom:8px}
       <button type="button" class="btn" id="dm">Draft a DM</button>
       <button type="button" class="btn" id="clear">Clear</button>
     </div>
+    <div class="msg" id="saveMsg"></div>
     <div class="msg" id="dmOut"></div>
   </form>
 
@@ -370,15 +371,18 @@ async function loadAll(){
   if(!ls.get('url')){items=[];render();st('Roster not connected yet. Open Connections to add the sheet link.');return}
   st('Loading roster…');
   try{const j=await api('list');items=j.rows||[];if(j.config){const c=safeJ(j.config);if(c)cfg={bands:{...DEF.bands,...c.bands},cut:{...DEF.cut,...c.cut},pack:c.pack||'',tpl:c.tpl||DEF_TPL}}drawCfg();live();render();st(`Shared roster · ${items.length} creator${items.length===1?'':'s'} · saved to the Google Sheet`)}
-  catch(e){st(e.message==='nourl'?'Roster not connected.':'Couldn\'t load the roster: '+e.message)}
+  catch(e){const t=e.message==='nourl'?'Roster not connected.':'Couldn\'t load the roster: '+e.message;st(t);if(e.message!=='nourl')say($('#saveMsg'),esc(t)+'. Check the link and passcode under Connections.',1)}
 }
 $('#form').addEventListener('submit',async e=>{
-  e.preventDefault();const c=readForm();if(!c.name){$('#name').focus();return}
+  e.preventDefault();const c=readForm();const sm=$('#saveMsg');
+  if(!c.name){say(sm,'Add a name first.',1);$('#name').focus();return}
+  if(!ls.get('url')||!ls.get('pass')){say(sm,'Not saved: the roster isn\'t connected in this browser yet. Fill in the roster link and team passcode under Connections, then press Save to roster again.',1);openSet();return}
+  say(sm,'<span class="spin"></span>Saving…');
   const r=score(c),now=Date.now(),old=items.find(x=>x.id===editing);
   const row={...c,id:editing||('c'+now.toString(36)),score:r.sc==null?'':r1(r.sc),tier:r.t==null?'':(r.t?'Tier '+r.t:'Not now')+(r.prov?' (provisional)':''),platforms:parseLinks(c.links,$('#bare').value).map(p=>p.pl).join(', '),created:old?.created||new Date(now).toISOString(),updated:new Date(now).toISOString(),lookup:lookup?JSON.stringify(lookup):''};
   $('#save').disabled=true;
-  try{await api('save',row);const i=items.findIndex(x=>x.id===row.id);i<0?items.push(row):items[i]=row;render();st(`Saved ${c.name} to the sheet.`);clearForm()}
-  catch(err){st(err.message==='nourl'?'Connect the roster sheet first (Connections).':'Couldn\'t save: '+err.message)}
+  try{await api('save',row);const i=items.findIndex(x=>x.id===row.id);i<0?items.push(row):items[i]=row;render();st(`Saved ${c.name} to the sheet.`);clearForm();say(sm,`Saved ${esc(c.name)} to the roster.`)}
+  catch(err){say(sm,'Not saved: '+esc(err.message==='nourl'?'connect the roster under Connections first.':err.message),1)}
   $('#save').disabled=false;
 });
 function clearForm(){editing=null;lookup=null;fillForm({});$('#lookMsg').classList.remove('show');$('#dmOut').classList.remove('show');$('#formTitle').textContent='Assess a creator';$('#save').textContent='Save to roster'}

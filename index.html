@@ -101,6 +101,20 @@ details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
 summary{cursor:pointer;font:700 20px "Barlow Semi Condensed",sans-serif;min-height:44px;display:flex;align-items:center}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:4px 20px;margin-top:10px}
 
+.card{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:start;margin:4px 0 12px}
+.card img.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--soft)}
+.card p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px}
+.thumbs img{width:64px;height:80px;object-fit:cover;border-radius:4px;flex:none;background:var(--soft)}
+.rel{font-size:14px;margin:0 0 8px}
+.flags{margin:0 0 12px;padding:0;list-style:none;font-size:14px}
+.flags li{border-left:3px solid #e0a100;padding:2px 8px;margin-bottom:4px;background:light-dark(#fff8e6,#2a2412)}
+.rub{font-size:13px;color:var(--sub);margin-top:2px;min-height:1.3em}
+.dup{border-left:4px solid #e0a100}
+#bulk summary{font-size:24px}
+.bl{font-size:14px;margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.bl li{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.bl span:last-child{color:var(--sub);text-align:right}
 dialog{border:0;border-radius:12px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(10,14,30,.6)}
 dialog form{padding:22px}
@@ -117,7 +131,7 @@ dialog h2{font-size:28px;margin-bottom:8px}
     </div>
     <div class="counts" id="counts"></div>
   </div>
-  <div class="hbar"><span id="status">Starting…</span><button type="button" id="openSet">Connections</button></div>
+  <div class="hbar"><span id="status">Starting…</span><span id="credit"></span><button type="button" id="openSet">Connections</button></div>
 </div></header>
 
 <section class="band"><div class="wrap main">
@@ -174,6 +188,15 @@ dialog h2{font-size:28px;margin-bottom:8px}
     <div id="perPlat"></div>
     <div class="offer" id="offer"></div>
   </aside>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details class="panel" id="bulk"><summary>Bulk add creators</summary>
+    <p class="muted">One creator per line. Put all of one creator's links on the same line, separated by spaces. Each creator is looked up, scored and saved to the roster as Suggested. Anyone already in the roster is skipped.</p>
+    <textarea id="bulkIn" rows="6" placeholder="instagram.com/creatorone tiktok.com/@creatorone&#10;youtube.com/@creatortwo&#10;instagram.com/creatorthree"></textarea>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn go" id="bulkGo">Look up and add</button><button type="button" class="btn" id="bulkStop" hidden>Stop</button><span class="muted" id="bulkCost"></span></div>
+    <ul class="bl" id="bulkLog"></ul>
+  </details>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -266,6 +289,7 @@ async function apify(actor,input){
   if(!r.ok){let t='';try{t=(await r.json()).error?.message||''}catch(_){}throw new Error(`Apify error ${r.status}${t?': '+t:''}`)}
   const d=await r.json();return Array.isArray(d)?d:[];
 }
+const emailIn=t=>(String(t||'').match(/[\w.+-]+@[\w-]+\.[\w.-]+[a-z]/i)||[])[0]||null;
 const LOOK={
   async Instagram(p){
     const [prof,reels]=await Promise.all([apify(ACTORS.igProfile,{usernames:[p.h]}),apify(ACTORS.igReels,{username:[p.h],resultsLimit:N_POSTS,skipPinnedPosts:true}).catch(()=>[])]);
@@ -273,8 +297,11 @@ const LOOK={
     const f=a.followersCount;
     const posts=(a.latestPosts||[]).filter(x=>!x.isPinned).slice(0,N_POSTS);
     const er=f?mean(posts.filter(x=>x.likesCount>=0).map(x=>(x.likesCount+(x.commentsCount||0))/f*100)):null;
-    const rv=reels.filter(x=>!x.isPinned).slice(0,N_POSTS).map(x=>x.videoPlayCount??x.videoViewCount);
-    return{pl:'Instagram',h:p.h,name:a.fullName||a.username,followers:f,views:median(rv),nViews:rv.filter(x=>x!=null).length,er:r1(er),basis:'f',nPosts:posts.length};
+    const rl=reels.filter(x=>!x.isPinned).slice(0,N_POSTS);
+    const rv=rl.map(x=>x.videoPlayCount??x.videoViewCount);
+    return{pl:'Instagram',h:p.h,name:a.fullName||a.username,followers:f,views:median(rv),nViews:rv.filter(x=>x!=null).length,er:r1(er),basis:'f',nPosts:posts.length,
+      pic:a.profilePicUrlHD||a.profilePicUrl||null,bio:a.biography||'',link:a.externalUrl||null,email:a.businessEmail||a.publicEmail||emailIn(a.biography),
+      thumbs:posts.map(x=>x.displayUrl).filter(Boolean).slice(0,6),caps:posts.map(x=>x.caption||'').concat(rl.map(x=>x.caption||'')),paid:posts.filter(x=>x.isSponsored||x.paidPartnership).length};
   },
   async TikTok(p){
     const it=await apify(ACTORS.tiktok,{profiles:[p.h],resultsPerPage:N_POSTS+3,profileScrapeSections:['videos'],profileSorting:'latest',excludePinnedPosts:true,shouldDownloadVideos:false,shouldDownloadCovers:false,shouldDownloadSubtitles:false,shouldDownloadSlideshowImages:false});
@@ -282,19 +309,24 @@ const LOOK={
     const f=it.find(x=>x.authorMeta?.fans!=null)?.authorMeta;
     if(!f&&!v.length)throw new Error('TikTok profile not found or private');
     const er=mean(v.filter(x=>x.playCount>0).map(x=>((x.diggCount||0)+(x.commentCount||0)+(x.shareCount||0))/x.playCount*100));
-    return{pl:'TikTok',h:p.h,name:f?.nickName||f?.name||p.h,followers:f?.fans??null,views:median(v.map(x=>x.playCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length};
+    return{pl:'TikTok',h:p.h,name:f?.nickName||f?.name||p.h,followers:f?.fans??null,views:median(v.map(x=>x.playCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length,
+      pic:f?.avatar||null,bio:f?.signature||'',link:f?.bioLink?.link||null,email:emailIn(f?.signature),
+      thumbs:v.map(x=>x.videoMeta?.coverUrl).filter(Boolean).slice(0,6),caps:v.map(x=>x.text||''),paid:v.filter(x=>x.isSponsored).length};
   },
   async YouTube(p){
     const it=await apify(ACTORS.youtube,{startUrls:[{url:p.url}],maxResults:N_POSTS,maxResultsShorts:0,maxResultStreams:0,sortVideosBy:'NEWEST'});
     if(!it.length)throw new Error('YouTube channel not found');
-    const v=it.slice(0,N_POSTS);
+    const v=it.slice(0,N_POSTS);const c=it[0];
     const er=mean(v.filter(x=>x.viewCount>0).map(x=>((x.likes||0)+(x.commentsCount||0))/x.viewCount*100));
-    return{pl:'YouTube',h:p.h,name:it[0].channelName||p.h,followers:it.find(x=>x.numberOfSubscribers!=null)?.numberOfSubscribers??null,views:median(v.map(x=>x.viewCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length};
+    return{pl:'YouTube',h:p.h,name:c.channelName||p.h,followers:it.find(x=>x.numberOfSubscribers!=null)?.numberOfSubscribers??null,views:median(v.map(x=>x.viewCount)),nViews:v.length,er:r1(er),basis:'v',nPosts:v.length,
+      pic:c.channelAvatarUrl||null,bio:c.channelDescription||'',link:null,email:emailIn(c.channelDescription),
+      thumbs:v.map(x=>x.thumbnailUrl).filter(Boolean).slice(0,6),caps:v.map(x=>(x.title||'')+' '+String(x.text||'').slice(0,300)),paid:0};
   },
   async Facebook(p){
     const it=await apify(ACTORS.facebook,{startUrls:[{url:p.url}]});
     const a=it[0];if(!a)throw new Error('Facebook page not found');
-    return{pl:'Facebook',h:p.h,name:a.title||a.name||p.h,followers:a.followers??a.followersCount??a.likes??null,views:null,nViews:0,er:null,basis:'f',nPosts:0};
+    return{pl:'Facebook',h:p.h,name:a.title||a.name||p.h,followers:a.followers??a.followersCount??a.likes??null,views:null,nViews:0,er:null,basis:'f',nPosts:0,
+      pic:a.profilePictureUrl||null,bio:a.intro||'',link:a.website||null,email:a.email||emailIn(a.intro),thumbs:[],caps:[],paid:0};
   }
 };
 function combine(res){
@@ -304,6 +336,42 @@ function combine(res){
   const main=withV[0]||ok.slice().sort((a,b)=>(b.followers||0)-(a.followers||0))[0];
   return{followers,views:main.views,er:main.er,basis:main.basis,main:main.pl,name:main.name};
 }
+
+/* ---------- relevance and red flags ---------- */
+const MOTO=/\b(rally|rallye|wrc|motorsports?|racing|racecar|race ?car|cars?|drift(ing)?|gravel|special stage|co-?driver|4x4|off-?road|turbo|hill ?climb|track ?day|autocross|horsepower|hyundai|toyota|subaru|skoda|ford ?puma|m-?sport|rallycross|motorsport)\b/i;
+const TRAVEL=/\b(travel|road ?trip|adventure|explore|exploring|overland|mountains?|vanlife|wanderlust|backpacking)\b/i;
+const RISK=/(street ?rac|street ?drift|public road|police|cops|speeding|illegal|car meet takeover|takeover|sending it on the road|no speed limit)/i;
+const RIVAL=[['F1',/\b(f1|formula ?1|formula one)\b/i],['NASCAR',/\bnascar\b/i],['MotoGP',/\bmotogp\b/i],['Dakar',/\bdakar\b/i],['Extreme E',/\bextreme ?e\b/i],['WEC / Le Mans',/\b(wec|le mans)\b/i],['IndyCar',/\bindycar\b/i]];
+function analyse(res,comb){
+  const ok=res.filter(x=>x&&!x.err);const caps=ok.flatMap(x=>x.caps||[]).filter(c=>c.trim());
+  const n=caps.length,moto=caps.filter(c=>MOTO.test(c)).length,trav=caps.filter(c=>TRAVEL.test(c)).length,risky=caps.filter(c=>RISK.test(c)).length;
+  const rivals=RIVAL.filter(([,re])=>caps.some(c=>re.test(c))).map(([k])=>k);
+  const paid=ok.reduce((s,x)=>s+(x.paid||0),0);
+  const sh=n?moto/n:0,ts=n?trav/n:0;
+  let aud=null;if(n>=4){aud=sh>=.6?5:sh>=.4?4:sh>=.2?3:sh>=.08?2:1;if(ts>=.4)aud=Math.max(aud,3)}
+  const flags=[];
+  if(risky)flags.push(`${risky} recent post${risky>1?'s mention':' mentions'} street racing, police or speeding. Check before inviting.`);
+  if(paid>=3)flags.push(`${paid} paid partnerships in their recent posts.`);
+  if(rivals.length)flags.push('Also covers: '+rivals.join(', ')+'.');
+  for(const x of ok){
+    if(x.pl==='Instagram'&&x.er!=null&&x.followers>50000&&x.er<0.5)flags.push(`Instagram engagement is low for ${fmt(x.followers)} followers (${x.er}%). Worth checking for bought followers.`);
+    if((x.pl==='TikTok'||x.pl==='YouTube')&&x.views!=null&&x.followers>50000&&x.views/x.followers<0.02)flags.push(`${x.pl} views are low compared with followers (median ${fmt(x.views)} for ${fmt(x.followers)}).`);
+  }
+  const pick=k=>(ok.find(x=>x.pl===comb.main&&x[k])||ok.find(x=>x[k])||{})[k]||null;
+  const link=pick('link');
+  return{rel:n?{n,moto,trav}:null,aud,flags,pic:pick('pic'),bio:String(pick('bio')||'').slice(0,280),email:pick('email'),link:link&&/^https?:\/\//.test(link)?link:null,thumbs:(ok.find(x=>x.pl===comb.main&&x.thumbs?.length)||ok.find(x=>x.thumbs?.length)||{thumbs:[]}).thumbs.slice(0,6)};
+}
+async function runLookup(ps){
+  const res=await Promise.all(ps.map(p=>LOOK[p.pl](p).catch(e=>({pl:p.pl,h:p.h,err:e.message||'Lookup failed'}))));
+  const comb=combine(res);if(!comb)return{res,comb:null};
+  const ex=analyse(res,comb);
+  const slim=res.map(({caps,thumbs,bio,pic,paid,...k})=>k);
+  return{res:slim,comb,ex};
+}
+
+/* ---------- duplicates ---------- */
+const keysOf=links=>parseLinks(links,$('#bare').value).map(p=>p.pl+':'+p.h.toLowerCase());
+function findDup(links,except){const ks=new Set(keysOf(links));if(!ks.size)return null;return items.find(c=>c.id!==except&&keysOf(c.links).some(k=>ks.has(k)))||null}
 
 /* ---------- scoring ---------- */
 function crit(c){const eb=c.erBasis==='v'?cfg.bands.ev:cfg.bands.ef;return{quality:c.quality||null,audience:c.audience||null,views:band(c.views,cfg.bands.views),engagement:band(c.er,eb),brand:c.brand||null,growth:band(c.growth,cfg.bands.growth),followers:band(c.followers,cfg.bands.followers)}}
@@ -315,10 +383,12 @@ $('#stage').innerHTML=STAGES.map(s=>`<option>${s}</option>`).join('');
 $('#fs').innerHTML+=STAGES.map(s=>`<option>${s}</option>`).join('');
 $('#bare').value=ls.get('bare')||'Instagram';
 $('#bare').addEventListener('change',e=>{ls.set('bare',e.target.value);live()});
-function drawPicks(){$('#picks').innerHTML=['quality','audience','brand'].map(k=>`<div class="f"><label>${LB[k]} <span class="muted">· ${HINT[k]}</span></label><div class="pick" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${q[k]===n?'on':''}" aria-pressed="${q[k]===n}">${n}</button>`).join('')}<button type="button" class="q ${q[k]==null?'on':''}" data-n="">Unknown</button></div></div>`).join('')}
-$('#picks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;q[b.parentNode.dataset.k]=b.dataset.n?+b.dataset.n:null;drawPicks();live()});
+const RUB={quality:['Poor or inconsistent','Basic phone content, little thought','Decent and regular','Strong storytelling and filming','Outstanding, distinctive work'],audience:['No overlap with rally fans','Little overlap','Some car or adventure fans','Mostly car, motorsport or adventure fans','Core motorsport audience in WRC markets'],brand:['Glorifies risky road driving or off-brand','Some concerns to talk through','Neutral, nothing to worry about','Good fit with the WRC tone','Ideal ambassador: safe, credible, on-brand']};
+let audNote='';
+function drawPicks(){$('#picks').innerHTML=['quality','audience','brand'].map(k=>`<div class="f"><label>${LB[k]} <span class="muted">· ${HINT[k]}</span></label><div class="pick" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" title="${n}: ${RUB[k][n-1]}" class="${q[k]===n?'on':''}" aria-pressed="${q[k]===n}">${n}</button>`).join('')}<button type="button" class="q ${q[k]==null?'on':''}" data-n="">Unknown</button></div><div class="rub">${q[k]?q[k]+' means: '+RUB[k][q[k]-1]+'.'+(k==='audience'&&audNote?' '+audNote:''):'Hover a number to see what it means.'}</div></div>`).join('')}
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.parentNode.dataset.k;q[k]=b.dataset.n?+b.dataset.n:null;if(k==='audience')audNote='';drawPicks();live()});
 function readForm(){return{name:$('#name').value.trim(),links:$('#links').value.trim(),notes:$('#notes').value.trim(),followers:num($('#followers').value),views:num($('#views').value),er:num($('#er').value),growth:num($('#growth').value),erBasis:$('#erBasis').value,source:$('#source').value.trim(),quality:q.quality,audience:q.audience,brand:q.brand,stage:$('#stage').value,owner:$('#owner').value.trim(),by:$('#by').value.trim(),events:$('#events').value.trim()}}
-function fillForm(c){$('#name').value=c.name||'';$('#links').value=c.links||'';$('#notes').value=c.notes||'';$('#followers').value=c.followers!=null&&c.followers!==''?fmt(+c.followers):'';$('#views').value=c.views!=null&&c.views!==''?fmt(+c.views):'';$('#er').value=c.er??'';$('#growth').value=c.growth??'';$('#erBasis').value=c.erBasis||'f';$('#source').value=c.source||'';q={quality:+c.quality||null,audience:+c.audience||null,brand:+c.brand||null};$('#stage').value=c.stage||'Suggested';$('#owner').value=c.owner||'';$('#by').value=c.by||ls.get('me');$('#events').value=c.events||'';lookup=c.lookup?(typeof c.lookup==='string'?safeJ(c.lookup):c.lookup):null;drawPicks();live()}
+function fillForm(c){$('#name').value=c.name||'';$('#links').value=c.links||'';$('#notes').value=c.notes||'';$('#followers').value=c.followers!=null&&c.followers!==''?fmt(+c.followers):'';$('#views').value=c.views!=null&&c.views!==''?fmt(+c.views):'';$('#er').value=c.er??'';$('#growth').value=c.growth??'';$('#erBasis').value=c.erBasis||'f';$('#source').value=c.source||'';q={quality:+c.quality||null,audience:+c.audience||null,brand:+c.brand||null};$('#stage').value=c.stage||'Suggested';$('#owner').value=c.owner||'';$('#by').value=c.by||ls.get('me');$('#events').value=c.events||'';lookup=c.lookup?(typeof c.lookup==='string'?safeJ(c.lookup):c.lookup):null;audNote='';if(q.audience==null&&lookup?.ex?.aud&&lookup.ex.rel){q.audience=lookup.ex.aud;audNote=`Suggested from their captions (${lookup.ex.rel.moto} of ${lookup.ex.rel.n} recent posts are about cars or motorsport). Change it if you know better.`}drawPicks();live()}
 const safeJ=s=>{try{return JSON.parse(s)}catch(_){return null}};
 function plateHTML(r){if(r.t==null)return`<div class="plate t0"><i>Recommended</i><strong>Not scored</strong></div>`;const T=TIERS[r.t];return`<div class="plate t${r.t}"><i>${r.prov?'Provisional':'Recommended'}</i><strong>${T[0]}${r.t?' · '+T[1]:''}</strong></div>`}
 function live(){
@@ -328,8 +398,13 @@ function live(){
   $('#sc').textContent=r.sc==null?'–':r.sc.toFixed(1);$('#plate').innerHTML=plateHTML(r);
   $('#conf').textContent=r.sc==null?'Look up a creator or fill in the numbers to see a score.':`Based on ${r.conf}% of the sheet's weight.${r.prov?' Add your judgement scores before deciding.':''}`;
   $('#bars').innerHTML=Object.keys(W).map(k=>{const v=r.p[k];return`<div class="bar ${v?'':'unk'}"><span>${LB[k]} <span class="muted">${W[k]}%</span></span><div class="tr"><div class="fl" style="width:${v?v*20:0}%"></div></div><em>${v?v+'/5':'?'}</em></div>`}).join('');
-  const L=lookup?.platforms||[];
-  $('#perPlat').innerHTML=L.length?`<table class="pt"><thead><tr><th>Platform</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Eng.</th></tr></thead><tbody>${L.map(x=>x.err?`<tr><td>${esc(x.pl)}</td><td colspan="3" class="muted">${esc(x.err)}</td></tr>`:`<tr><td>${esc(x.pl)}${x.pl===lookup.main?' ★':''}</td><td class="n">${fmt(x.followers)}</td><td class="n">${fmt(x.views)}</td><td class="n">${x.er!=null?esc(x.er)+'%':'–'}</td></tr>`).join('')}</tbody></table>`:'';
+  const L=lookup?.platforms||[];const X=lookup?.ex;
+  const safeU=u=>/^https:\/\//.test(u||'')?esc(u):'';
+  const cardH=X?`<div class="card">${X.pic&&safeU(X.pic)?`<img class="av" src="${safeU(X.pic)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`:'<span></span>'}<div><p>${esc(X.bio||'No bio.')}</p>${X.email?`<p><b>Email:</b> ${esc(X.email)}</p>`:''}${X.link&&safeU(X.link)?`<p><b>Link:</b> <a href="${safeU(X.link)}" target="_blank" rel="noopener">${esc(X.link.replace(/^https:\/\/(www\.)?/,'').slice(0,48))}</a></p>`:''}</div></div>`+
+    (X.thumbs?.length?`<div class="thumbs">${X.thumbs.map(u=>safeU(u)?`<img src="${safeU(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'').join('')}</div>`:'')+
+    (X.rel?`<p class="rel"><b>Relevance:</b> ${X.rel.moto} of ${X.rel.n} recent posts are about cars or motorsport${X.rel.trav?`, ${X.rel.trav} about travel or adventure`:''}.</p>`:'')+
+    (X.flags?.length?`<ul class="flags">${X.flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:(X.rel?'<p class="rel muted">No red flags found in their recent posts.</p>':'')):'';
+  $('#perPlat').innerHTML=cardH+(L.length?`<table class="pt"><thead><tr><th>Platform</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Eng.</th></tr></thead><tbody>${L.map(x=>x.err?`<tr><td>${esc(x.pl)}</td><td colspan="3" class="muted">${esc(x.err)}</td></tr>`:`<tr><td>${esc(x.pl)}${x.pl===lookup.main?' ★':''}</td><td class="n">${fmt(x.followers)}</td><td class="n">${fmt(x.views)}</td><td class="n">${x.er!=null?esc(x.er)+'%':'–'}</td></tr>`).join('')}</tbody></table>`:'');
   const T=TIERS[r.t??0];$('#offer').innerHTML=r.t==null?'<span class="muted">The offer for the recommended tier shows here.</span>':`<b>${T[0]}${r.t?' · '+T[1]:''}</b>${T[2]}`;
 }
 $('#form').addEventListener('input',live);
@@ -337,25 +412,30 @@ $('#form').addEventListener('input',live);
 /* ---------- look up ---------- */
 let busy=false;
 function say(el,h,err){el.innerHTML=h;el.classList.add('show');el.classList.toggle('err',!!err)}
+function openCreator(id){const c=items.find(x=>x.id===id);if(!c)return;clearForm();editing=c.id;fillForm(c);$('#formTitle').textContent='Editing '+c.name;$('#save').textContent='Save changes';$('#form').scrollIntoView({behavior:'smooth',block:'start'})}
+function dupHTML(d){return`<b>${esc(d.name)}</b> is already in the roster (${esc(d.stage||'Suggested')}, owner ${esc(d.owner||'none')}). <button type="button" class="btn" data-open="${esc(d.id)}" style="min-height:36px;margin-left:6px">Open them</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){e.preventDefault();openCreator(b.dataset.open)}});
 $('#look').addEventListener('click',async()=>{
   if(busy)return;const el=$('#lookMsg');const ps=parseLinks($('#links').value,$('#bare').value);
   if(!ls.get('apify')){say(el,'Add the Apify token under Connections first.',1);openSet();return}
   if(!ps.length){say(el,'Paste at least one profile link.',1);return}
+  const d=findDup($('#links').value,editing);if(d){say(el,dupHTML(d),1);el.classList.add('dup');return}
   busy=true;$('#look').disabled=true;say(el,`<span class="spin"></span>Looking up ${ps.length} profile${ps.length>1?'s':''}. This usually takes 20 to 60 seconds…`);
-  const res=await Promise.all(ps.map(p=>LOOK[p.pl](p).catch(e=>({pl:p.pl,h:p.h,err:e.message||'Lookup failed'}))));
-  const comb=combine(res);busy=false;$('#look').disabled=false;
+  const {res,comb,ex}=await runLookup(ps);busy=false;$('#look').disabled=false;credit();
   if(!comb){say(el,'Nothing came back. '+esc(res.map(x=>x.pl+': '+x.err).join(' · ')),1);return}
-  const prevF=lookup?.followers,prevT=lookup?.at,now=Date.now();
+  const now=Date.now();
   const hist=(lookup?.hist||[]).concat([{t:now,f:comb.followers}]).slice(-8);
-  lookup={platforms:res,main:comb.main,followers:comb.followers,at:now,hist};
+  lookup={platforms:res,main:comb.main,followers:comb.followers,at:now,hist,ex};
   if(!$('#name').value)$('#name').value=comb.name||'';
   $('#followers').value=fmt(comb.followers);$('#views').value=comb.views!=null?fmt(comb.views):'';$('#er').value=comb.er??'';$('#erBasis').value=comb.basis;
   let gNote='';
   const old=hist.find(h=>now-h.t>=14*864e5);
   if(old&&old.f){const days=(now-old.t)/864e5;$('#growth').value=r1((comb.followers-old.f)/old.f*100*90/days);gNote=` Growth worked out from ${Math.round(days)} days of saved lookups.`}
+  if(q.audience==null&&ex.aud){q.audience=ex.aud;audNote=`Suggested from their captions (${ex.rel.moto} of ${ex.rel.n} recent posts are about cars or motorsport). Change it if you know better.`;drawPicks()}
   $('#source').value='Apify lookup, '+today();
   const fails=res.filter(x=>x.err);
-  say(el,`Done. Views and engagement come from ${esc(comb.main)}, their biggest platform with video.${gNote}${fails.length?' Couldn\'t read: '+esc(fails.map(x=>x.pl+' ('+x.err+')').join(', '))+'.':''} Now add your judgement scores below.`,fails.length===res.length);
+  say(el,`Done. Views and engagement come from ${esc(comb.main)}, their biggest platform with video.${gNote}${fails.length?' Couldn\'t read: '+esc(fails.map(x=>x.pl+' ('+x.err+')').join(', '))+'.':''} Check the profile card, then add your judgement scores.`,fails.length===res.length);
+  el.classList.remove('dup');
   live();
 });
 
@@ -377,6 +457,7 @@ $('#form').addEventListener('submit',async e=>{
   e.preventDefault();const c=readForm();const sm=$('#saveMsg');
   if(!c.name){say(sm,'Add a name first.',1);$('#name').focus();return}
   if(!ls.get('url')||!ls.get('pass')){say(sm,'Not saved: the roster isn\'t connected in this browser yet. Fill in the roster link and team passcode under Connections, then press Save to roster again.',1);openSet();return}
+  if(!editing){const d=findDup(c.links);if(d){say(sm,dupHTML(d),1);return}}
   say(sm,'<span class="spin"></span>Saving…');
   const r=score(c),now=Date.now(),old=items.find(x=>x.id===editing);
   const row={...c,id:editing||('c'+now.toString(36)),score:r.sc==null?'':r1(r.sc),tier:r.t==null?'':(r.t?'Tier '+r.t:'Not now')+(r.prov?' (provisional)':''),platforms:parseLinks(c.links,$('#bare').value).map(p=>p.pl).join(', '),created:old?.created||new Date(now).toISOString(),updated:new Date(now).toISOString(),lookup:lookup?JSON.stringify(lookup):''};
@@ -385,7 +466,7 @@ $('#form').addEventListener('submit',async e=>{
   catch(err){say(sm,'Not saved: '+esc(err.message==='nourl'?'connect the roster under Connections first.':err.message),1)}
   $('#save').disabled=false;
 });
-function clearForm(){editing=null;lookup=null;fillForm({});$('#lookMsg').classList.remove('show');$('#dmOut').classList.remove('show');$('#formTitle').textContent='Assess a creator';$('#save').textContent='Save to roster'}
+function clearForm(){editing=null;lookup=null;audNote='';fillForm({});$('#saveMsg').classList.remove('show');$('#lookMsg').classList.remove('show');$('#dmOut').classList.remove('show');$('#formTitle').textContent='Assess a creator';$('#save').textContent='Save to roster'}
 $('#clear').addEventListener('click',clearForm);
 $('#refresh').addEventListener('click',loadAll);
 
@@ -401,8 +482,7 @@ function render(){
 $('#tb').addEventListener('click',async e=>{
   const d=e.target.closest('[data-del]');
   if(d){e.stopPropagation();const id=d.dataset.del;if(armed===id){armed=null;try{await api('delete',{id});items=items.filter(x=>x.id!==id);st('Deleted.')}catch(err){st('Couldn\'t delete: '+err.message)}}else armed=id;render();return}
-  const tr=e.target.closest('tr[data-id]');if(!tr)return;const c=items.find(x=>x.id===tr.dataset.id);if(!c)return;
-  clearForm();editing=c.id;fillForm(c);$('#formTitle').textContent='Editing '+c.name;$('#save').textContent='Save changes';$('#form').scrollIntoView({behavior:'smooth',block:'start'});
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;openCreator(tr.dataset.id);
 });
 $('#tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr'))e.target.click()});
 ['#q','#ft','#fs'].forEach(s=>$(s).addEventListener('input',render));
@@ -426,16 +506,60 @@ function readCfg(){const n=clone(cfg);CF.forEach(([p],i)=>{const raw=$('#cf'+i).
 $('#cfgSave').addEventListener('click',async()=>{cfg=readCfg();drawCfg();live();render();try{await api('config',{config:JSON.stringify(cfg)});$('#cfgMsg').textContent='Saved for everyone.'}catch(e){$('#cfgMsg').textContent=e.message==='nourl'?'Applied in this browser only: connect the sheet to share it.':'Couldn\'t save: '+e.message}});
 $('#cfgReset').addEventListener('click',()=>{cfg=clone(DEF);drawCfg();live();render();$('#cfgMsg').textContent='Defaults loaded. Save to apply for everyone.'});
 
+/* ---------- Apify credit meter ---------- */
+async function credit(){
+  const key=ls.get('apify');if(!key){$('#credit').textContent='';return}
+  try{const r=await fetch('https://api.apify.com/v2/users/me/limits',{headers:{'Authorization':'Bearer '+key}});if(!r.ok)return;const d=(await r.json()).data||{};
+    const used=d.current?.monthlyUsageUsd,max=d.limits?.maxMonthlyUsageUsd;
+    if(used!=null&&max)$('#credit').textContent=`· Apify credit $${used.toFixed(2)} of $${max} used this month`;}catch(_){}
+}
+
+/* ---------- bulk add ---------- */
+let bulkStop=false,bulkBusy=false;
+const bulkLines=()=>$('#bulkIn').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>({line:l,ps:parseLinks(l,$('#bare').value)}));
+$('#bulkIn').addEventListener('input',()=>{const L=bulkLines(),n=L.reduce((s,x)=>s+x.ps.length,0);$('#bulkCost').textContent=L.length?`${L.length} creator${L.length>1?'s':''}, ${n} profile${n===1?'':'s'}: about ${n*4}p of Apify credit`:''});
+$('#bulkStop').addEventListener('click',()=>{bulkStop=true;$('#bulkStop').textContent='Stopping after this one…'});
+$('#bulkGo').addEventListener('click',async()=>{
+  if(bulkBusy)return;const log=$('#bulkLog');
+  const add=(name,msg)=>{const li=document.createElement('li');const a=document.createElement('span');a.textContent=name;const b=document.createElement('span');b.textContent=msg;li.append(a,b);log.prepend(li);return b};
+  if(!ls.get('apify')||!ls.get('url')||!ls.get('pass')){openSet();add('Not started','Fill in Connections first.');return}
+  const L=bulkLines();if(!L.length)return;
+  bulkBusy=true;bulkStop=false;$('#bulkGo').disabled=true;$('#bulkStop').hidden=false;$('#bulkStop').textContent='Stop';
+  const me=ls.get('me');let added=0,skipped=0,failed=0;const seen=new Set();
+  for(const {line,ps} of L){
+    if(bulkStop)break;
+    const label=ps.map(p=>p.h).join(' / ')||line.slice(0,40);
+    if(!ps.length){add(label,'No profile links found on this line');failed++;continue}
+    const k=ps.map(p=>p.pl+':'+p.h.toLowerCase()).join('|');
+    const d=findDup(line);if(d||seen.has(k)){add(label,d?`Skipped: already in the roster as ${d.name}`:'Skipped: listed twice');skipped++;continue}
+    seen.add(k);
+    const st2=add(label,'Looking up…');
+    try{
+      const {res,comb,ex}=await runLookup(ps);
+      if(!comb){st2.textContent='Failed: '+res.map(x=>x.pl+' '+x.err).join(', ');failed++;continue}
+      const now=Date.now();
+      const c={name:comb.name||ps[0].h,links:ps.map(p=>p.pl==='Instagram'?'instagram.com/'+p.h:p.pl==='TikTok'?'tiktok.com/@'+p.h:p.url.replace(/^https:\/\//,'')).join('\n'),notes:'',followers:comb.followers,views:comb.views,er:comb.er,growth:null,erBasis:comb.basis,source:'Apify lookup, '+today(),quality:null,audience:null,brand:null,stage:'Suggested',owner:'',by:me,events:''};
+      const r=score(c);
+      const row={...c,id:'c'+now.toString(36)+Math.random().toString(36).slice(2,5),score:r.sc==null?'':r1(r.sc),tier:r.t==null?'':(r.t?'Tier '+r.t:'Not now')+(r.prov?' (provisional)':''),platforms:ps.map(p=>p.pl).join(', '),created:new Date(now).toISOString(),updated:new Date(now).toISOString(),lookup:JSON.stringify({platforms:res,main:comb.main,followers:comb.followers,at:now,hist:[{t:now,f:comb.followers}],ex})};
+      await api('save',row);items.push(row);render();added++;
+      const fl=ex.flags.length?` · ${ex.flags.length} flag${ex.flags.length>1?'s':''}`:'';
+      st2.textContent=`Added: ${fmt(comb.followers)} followers, ${comb.views!=null?fmt(comb.views)+' median views':'no views'}${ex.rel?`, ${ex.rel.moto}/${ex.rel.n} car posts`:''}${fl}`;
+    }catch(e){st2.textContent='Failed: '+(e.message||'error');failed++;if(/token|credit/i.test(e.message||''))break}
+  }
+  add('Finished',`${added} added, ${skipped} skipped, ${failed} failed. Open each one to add your judgement scores.`);
+  bulkBusy=false;$('#bulkGo').disabled=false;$('#bulkStop').hidden=true;st(`Shared roster · ${items.length} creators`);credit();
+});
+
 /* ---------- connections ---------- */
 const dlg=$('#setD');
 function openSet(){$('#kApify').value=ls.get('apify');$('#kUrl').value=ls.get('url');$('#kPass').value=ls.get('pass');$('#kMe').value=ls.get('me');if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
 $('#openSet').addEventListener('click',openSet);
-$('#setF').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value==='save'){ls.set('apify',$('#kApify').value.trim());ls.set('url',$('#kUrl').value.trim());ls.set('pass',$('#kPass').value.trim());ls.set('me',$('#kMe').value.trim());if(!$('#by').value)$('#by').value=ls.get('me');loadAll()}});
+$('#setF').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value==='save'){ls.set('apify',$('#kApify').value.trim());ls.set('url',$('#kUrl').value.trim());ls.set('pass',$('#kPass').value.trim());ls.set('me',$('#kMe').value.trim());if(!$('#by').value)$('#by').value=ls.get('me');loadAll();credit()}});
 
 /* ---------- boot ---------- */
 drawPicks();drawCfg();fillForm({});render();
 if(!ls.get('apify')||!ls.get('url'))openSet();
-loadAll();
+loadAll();credit();
 }
 </script>
 </body>
